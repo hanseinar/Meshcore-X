@@ -119,6 +119,7 @@ public static class WebView2Support
 
     private static string DataFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), MC1.Core.Services.AppIdentity.FolderName, "WebView2");
+    // A WebView2 folder from before a rename is not moved: it is only a browser cache and is rebuilt.
 
     /// <summary>Single-file builds can't load WebView2Loader.dll from inside the bundle, so it's written to disk once.</summary>
     private static void PrepareLoader()

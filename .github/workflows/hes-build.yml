@@ -2,7 +2,7 @@
 # Runs the test projects on Linux and publishes the Windows x64 program as
 # the "hes-latest" pre-release.
 
-name: HES fork build
+name: LA8DKA fork build
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  HES_RELEASE_TAG: hes-latest
+  HES_RELEASE_TAG: la8dka-latest
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
@@ -81,26 +81,26 @@ jobs:
           global-json-file: global.json
 
       # HesVariant=true is read by Directory.Build.props: own name, data
-      # folder (%APPDATA%\MeshCore-X-HES) and single-instance lock.
+      # folder (%APPDATA%\MeshCore-X-LA8DKA) and single-instance lock.
       - name: Publish x64
         shell: pwsh
         env:
           HesVariant: "true"
         run: ./publish.ps1 -Runtimes win-x64
 
-      - name: Check the HES identity is compiled in
+      - name: Check the LA8DKA identity is compiled in
         shell: pwsh
         run: |
           $text = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes("dist\MeshCore-x64.exe"))
-          if (-not $text.Contains("MeshCore-X-HES")) { throw "HES identity missing from the build" }
-          Write-Host "HES identity found"
+          if (-not $text.Contains("MeshCore-X-LA8DKA")) { throw "LA8DKA identity missing from the build" }
+          Write-Host "LA8DKA identity found"
 
       - name: Package
         shell: pwsh
         run: |
-          $dir = "MeshCore-X-HES-x64"
+          $dir = "MeshCore-X-LA8DKA-x64"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Copy-Item dist\MeshCore-x64.exe "$dir\MeshCore-X-HES.exe"
+          Copy-Item dist\MeshCore-x64.exe "$dir\MeshCore-X-LA8DKA.exe"
           Copy-Item LICENSE, THIRD-PARTY-NOTICES.md $dir
           if (Test-Path licenses) { Copy-Item licenses $dir -Recurse }
           Compress-Archive -Path "$dir\*" -DestinationPath "$dir.zip" -Force
@@ -112,8 +112,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete "$HES_RELEASE_TAG" --yes --cleanup-tag || true
-          gh release create "$HES_RELEASE_TAG" MeshCore-X-HES-x64.zip SHA256SUMS.txt \
+          gh release create "$HES_RELEASE_TAG" MeshCore-X-LA8DKA-x64.zip SHA256SUMS.txt \
             --prerelease \
             --target "$GITHUB_SHA" \
-            --title "MeshCore-X HES, build ${{ github.run_number }}" \
-            --notes "Test build from branch hes, commit ${GITHUB_SHA::7}. Windows x64, not code-signed. Keeps its data in %APPDATA%\\MeshCore-X-HES and runs next to the regular MeshCore-X."
+            --title "MeshCore-X LA8DKA, build ${{ github.run_number }}" \
+            --notes "Test build from branch hes, commit ${GITHUB_SHA::7}. Windows x64, not code-signed. Keeps its data in %APPDATA%\\MeshCore-X-LA8DKA (moved from MeshCore-X-HES on first start) and runs next to the regular MeshCore-X."

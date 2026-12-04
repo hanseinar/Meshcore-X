@@ -58,7 +58,7 @@ public static class Program
 /// <summary>Brings the running instance to the front when the app is launched a second time.</summary>
 internal static class SingleInstance
 {
-    private const string PipeName = MC1.Core.Services.AppIdentity.IsVariant ? "MeshCoreX.HES.Activate" : "MeshCoreOne.Windows.Activate";
+    private const string PipeName = MC1.Core.Services.AppIdentity.IsVariant ? "MeshCoreX.LA8DKA.Activate" : "MeshCoreOne.Windows.Activate";
     public static event Action<string[]>? ActivationRequested;
 
     public static void SignalExistingInstance(string[] args)

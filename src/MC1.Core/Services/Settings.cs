@@ -313,7 +313,12 @@ public static class AppPaths
     /// </summary>
     public static void MigrateLegacyFolder()
     {
-        if (AppIdentity.IsVariant) return; // a test build never takes over the regular app's data
+        if (AppIdentity.IsVariant)
+        {
+            // A test build never takes over the regular app's data, only its own from before a rename.
+            MigratePreviousVariantFolder();
+            return;
+        }
         try
         {
             var legacy = LegacyRoot;
@@ -323,6 +328,29 @@ public static class AppPaths
         }
         catch { /* first run or no access: start fresh in Root */ }
     }
+    /// <summary>
+    /// Moves this build's data from the folder it had before it was renamed (MeshCore-X-HES → MeshCore-X-LA8DKA), the
+    /// first time the renamed build starts. If it can't be moved (the old build still running) it keeps using the old one.
+    /// </summary>
+    public static void MigratePreviousVariantFolder() => MigrateFolder(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppIdentity.PreviousFolderName, AppIdentity.FolderName,
+        root => Root = root);
+
+    /// <summary>Moves <c>parent/previous</c> to <c>parent/current</c> when only the previous one exists; reports the folder to use.</summary>
+    public static void MigrateFolder(string parent, string? previous, string current, Action<string> useFolder)
+    {
+        if (previous is null) return;
+        try
+        {
+            var from = Path.Combine(parent, previous);
+            var to = Path.Combine(parent, current);
+            if (Directory.Exists(to) || !Directory.Exists(from)) return;
+            try { Directory.Move(from, to); useFolder(to); }
+            catch { useFolder(from); }
+        }
+        catch { /* no access: start fresh */ }
+    }
+
     public static string Database => Path.Combine(Root, "meshcoreone.db");
     public static string Settings => Path.Combine(Root, "settings.json");
     public static string Secrets => Path.Combine(Root, "secrets.bin");
