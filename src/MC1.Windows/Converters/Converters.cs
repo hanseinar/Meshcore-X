@@ -125,6 +125,14 @@ public sealed class PositiveConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>Hidden from the chat list → dimmed (0.6), else fully opaque. Shown with an eye-off icon, never dimming alone.</summary>
+public sealed class HiddenOpacityConverter : IValueConverter
+{
+    public static readonly HiddenOpacityConverter Instance = new();
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is true ? 0.6 : 1.0;
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>IsOutgoing → right alignment.</summary>
 public sealed class AlignConverter : IValueConverter
 {

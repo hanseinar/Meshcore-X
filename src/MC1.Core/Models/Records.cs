@@ -134,6 +134,8 @@ public sealed class ChannelRecord
     public string? DraftText { get; set; }
     /// <summary>The channel is pinned in the chat list on this PC.</summary>
     public bool IsPinned { get; set; }
+    /// <summary>When the channel was hidden from the chat list on this PC (ms), 0 when not hidden. See <see cref="Services.ChannelVisibility"/>.</summary>
+    public long HiddenAt { get; set; }
 
     public bool IsPublic => Secret.AsSpan().SequenceEqual(ChannelSecrets.PublicChannelSecret);
     public bool IsHashtag => Name.StartsWith('#');

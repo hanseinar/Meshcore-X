@@ -154,6 +154,36 @@ public sealed class ChannelService(MeshApp app)
         app.Notify(DataKind.Conversations);
     }
 
+    /// <summary>
+    /// Hides the channel from the chat list on this PC until a message arrives after <paramref name="at"/> (default
+    /// now). The channel stays on the radio and keeps receiving and notifying.
+    /// </summary>
+    public void HideFromList(ChannelRecord ch, long? at = null)
+    {
+        var atMs = at ?? Time.Now();
+        if (!app.Db.SetChannelHiddenAt(ch.RadioId, ch.Idx, atMs)) throw new MessageServiceException(L.T("Couldn't hide the channel. Try again."));
+        ch.HiddenAt = atMs;
+        app.Notify(DataKind.Channels);
+        app.Notify(DataKind.Conversations);
+    }
+
+    /// <summary>Shows a hidden channel in the chat list again.</summary>
+    public void ShowInList(ChannelRecord ch)
+    {
+        app.Db.SetChannelHiddenAt(ch.RadioId, ch.Idx, 0);
+        ch.HiddenAt = 0;
+        app.Notify(DataKind.Channels);
+        app.Notify(DataKind.Conversations);
+    }
+
+    /// <summary>Shows every hidden channel of the radio in the chat list again.</summary>
+    public void ShowAllInList(string radioId)
+    {
+        if (app.Db.ClearChannelsHidden(radioId) == 0) return;
+        app.Notify(DataKind.Channels);
+        app.Notify(DataKind.Conversations);
+    }
+
     public void ClearMessages(ChannelRecord ch)
     {
         app.Db.ClearChannelMessages(ch.RadioId, ch.Idx);

@@ -332,6 +332,26 @@ if (only is null || only.Contains("01b-chats-pinned") || only.Contains("01c-chat
         Pump(200);
     }
 }
+// A channel hidden from the list: the "1 hidden channel" row, then the hidden channel listed dimmed.
+if (only is null || only.Contains("01d-chats-hidden") || only.Contains("01e-chats-hidden-shown"))
+{
+    var channel = core.Channels.GetAll().LastOrDefault(c => c.IsConfigured);
+    if (channel is not null)
+    {
+        core.Channels.HideFromList(channel);
+        vm.Chats.Reload();
+        Pump(300);
+        Console.WriteLine($"hidden channels: {vm.Chats.HiddenCount} ({vm.Chats.HiddenSummary}); listed: {vm.Chats.Conversations.Count(c => c.Kind == ChatFilter.Channels)}");
+        Shot("01d-chats-hidden");
+        vm.Chats.ShowHidden = true;
+        Pump(300);
+        Shot("01e-chats-hidden-shown");
+        vm.Chats.ShowHidden = false;
+        core.Channels.ShowInList(channel);
+        vm.Chats.Reload();
+        Pump(200);
+    }
+}
 var first = vm.Chats.Conversations.FirstOrDefault(c => c.Kind == ChatFilter.Channels) ?? vm.Chats.Conversations.FirstOrDefault();
 if (first is not null) vm.Chats.Selected = first;
 Pump(800);

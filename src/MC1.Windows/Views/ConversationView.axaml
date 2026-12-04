@@ -62,6 +62,13 @@
                 <MenuItem Header="{l:T 'Unpin'}" Command="{Binding TogglePinCommand}" IsVisible="{Binding IsPinned}">
                   <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.Pin}" /></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="{l:T 'Hide from chat list'}" Command="{Binding HideFromListCommand}" IsVisible="{Binding CanHideFromList}"
+                          ToolTip.Tip="{l:T 'Stays active and notifies. Shows again when a message arrives.'}">
+                  <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.EyeOff}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{l:T 'Show in chat list'}" Command="{Binding ShowInListCommand}" IsVisible="{Binding IsHiddenFromList}">
+                  <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.Eye}" /></MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="{l:T 'Mark as unread'}" Command="{Binding MarkUnreadCommand}" IsVisible="{Binding !IsMarkedUnread}">
                   <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.EmailOutline}" /></MenuItem.Icon>
                 </MenuItem>

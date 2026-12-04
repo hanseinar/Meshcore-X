@@ -23,6 +23,9 @@ public sealed partial class ConversationListItem : ObservableObject
     /// <summary>Pinned on this PC (listed under "Pinned"); not the radio's favourite flag.</summary>
     public bool IsPinned { get; init; }
     public bool IsRoomConnected { get; init; }
+    /// <summary>A channel hidden from the list on this PC with no message since; listed only on request or in a search.</summary>
+    public bool IsHiddenFromList { get; init; }
+    public bool CanHideFromList => Kind == ChatFilter.Channels && !IsHiddenFromList;
     public required string IconKey { get; init; }
     public required string AvatarText { get; init; }
     public string? Emoji { get; init; }
@@ -80,11 +83,18 @@ public sealed partial class ChatsViewModel : ViewModelBase
     /// <summary>The empty list offers "New chat" (no chats at all) or "Clear filter" (a filter hides them all).</summary>
     [ObservableProperty] private bool _emptyOffersNewChat;
     [ObservableProperty] private bool _emptyOffersClearFilter;
+    /// <summary>Lists channels hidden from the list (dimmed, in their places).</summary>
+    [ObservableProperty] private bool _showHidden;
+    [ObservableProperty] private int _hiddenCount;
+    /// <summary>The "N hidden channels" row shows (some are hidden and no search is typed).</summary>
+    [ObservableProperty] private bool _hasHiddenRow;
+    [ObservableProperty] private string _hiddenSummary = "";
 
     public IReadOnlyList<ChatFilter> Filters { get; } = Enum.GetValues<ChatFilter>();
 
     partial void OnSearchChanged(string value) => ApplyFilter();
     partial void OnFilterChanged(ChatFilter value) => ApplyFilter();
+    partial void OnShowHiddenChanged(bool value) => ApplyFilter();
 
     private bool _rebuilding;
 
@@ -159,14 +169,16 @@ public sealed partial class ChatsViewModel : ViewModelBase
         foreach (var ch in db.GetChannels(radioId))
         {
             last.TryGetValue("ch:" + ch.Idx, out var m);
+            var latest = Math.Max(ch.LastMessageAt, m?.SortDate ?? 0);
             list.Add(new ConversationListItem
             {
+                IsHiddenFromList = ChannelVisibility.IsHidden(ch.HiddenAt, latest),
                 Key = MessageService.ChannelKey(ch.Idx),
                 Title = ch.DisplayName,
                 Preview = m is null ? (ch.IsPublic ? L.T("Public channel") : ch.IsHashtag ? L.T("Hashtag channel") : L.T("Private channel"))
                     : m.IsOutgoing ? L.F("You: {0}", OneLine(m.Text)) : (m.SenderName ?? "?") + ": " + OneLine(m.Text),
                 TimeText = m is null ? "" : Formatters.RelativeTime(m.Date),
-                SortKey = Math.Max(ch.LastMessageAt, m?.SortDate ?? 0),
+                SortKey = latest,
                 Unread = ch.UnreadCount,
                 Mentions = ch.UnreadMentions,
                 IsMuted = ch.IsMuted,
@@ -221,7 +233,8 @@ public sealed partial class ChatsViewModel : ViewModelBase
     /// The chats to list for a search and filter, like the iPhone app: a search looks through every chat whatever the
     /// filter (which stays selected), and a search of only spaces finds nothing rather than showing the filter.
     /// </summary>
-    public static IReadOnlyList<ConversationListItem> FilterItems(IEnumerable<ConversationListItem> all, ChatFilter filter, string search)
+    /// <remarks>Channels hidden from the list are left out unless <paramref name="showHidden"/>; a search always finds them.</remarks>
+    public static IReadOnlyList<ConversationListItem> FilterItems(IEnumerable<ConversationListItem> all, ChatFilter filter, string search, bool showHidden = false)
     {
         if (search.Length > 0)
         {
@@ -229,7 +242,7 @@ public sealed partial class ChatsViewModel : ViewModelBase
             if (q.Length == 0) return [];
             return all.Where(c => c.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase) || c.Preview.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
         }
-        return all.Where(c => filter switch
+        return all.Where(c => showHidden || !c.IsHiddenFromList).Where(c => filter switch
         {
             ChatFilter.Unread => c.IsUnread && !c.IsMuted,
             ChatFilter.Direct => c.Kind == ChatFilter.Direct,
@@ -241,7 +254,11 @@ public sealed partial class ChatsViewModel : ViewModelBase
 
     private void ApplyFilter()
     {
-        var items = FilterItems(_all, Filter, Search);
+        HiddenCount = _all.Count(c => c.IsHiddenFromList);
+        if (HiddenCount == 0) ShowHidden = false;
+        HasHiddenRow = HiddenCount > 0 && Search.Length == 0;
+        HiddenSummary = L.Plural(HiddenCount, "{0} hidden channel", "{0} hidden channels");
+        var items = FilterItems(_all, Filter, Search, ShowHidden);
         var selectedKey = Active?.Key ?? Selected?.Key;
         _rebuilding = true;
         try
@@ -351,6 +368,30 @@ public sealed partial class ChatsViewModel : ViewModelBase
         Core.Notify(DataKind.Conversations);
         // Muted chats don't count towards the unread totals (taskbar, tray, lock screen).
         Core.Messages.UpdateBadge();
+    }
+
+    [RelayCommand]
+    private async Task HideFromList(ConversationListItem item)
+    {
+        if (!item.Key.StartsWith("ch:") || Core.RadioId is not { } rid || Core.Db.GetChannel(rid, int.Parse(item.Key[3..])) is not { } ch) return;
+        await Guard(() => { ChannelListVisibility.Hide(_main, ch); return Task.CompletedTask; });
+    }
+
+    [RelayCommand]
+    private void ShowInList(ConversationListItem item)
+    {
+        if (!item.Key.StartsWith("ch:") || Core.RadioId is not { } rid || Core.Db.GetChannel(rid, int.Parse(item.Key[3..])) is not { } ch) return;
+        Core.Channels.ShowInList(ch);
+    }
+
+    [RelayCommand]
+    private void ToggleShowHidden() => ShowHidden = !ShowHidden;
+
+    [RelayCommand]
+    private void ShowAllHidden()
+    {
+        if (Core.RadioId is { } rid) Core.Channels.ShowAllInList(rid);
+        ShowHidden = false;
     }
 
     [RelayCommand]

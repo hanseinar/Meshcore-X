@@ -49,7 +49,7 @@ jobs:
       - name: Render tool screenshots
         run: |
           for theme in Light Dark; do
-            dotnet run -c Release --project tests/MC1.Windows.Screens -- "$PWD/screens" "$theme" 08b-tools-coverage,08c-tools-coverage-settings,08-tools-los
+            dotnet run -c Release --project tests/MC1.Windows.Screens -- "$PWD/screens" "$theme" 01c-chats-menu,01d-chats-hidden,01e-chats-hidden-shown,08b-tools-coverage,08c-tools-coverage-settings,08-tools-los
           done
           ls -la screens
 
@@ -59,10 +59,11 @@ jobs:
           path: screens/*.png
 
       # The artifact store is not reachable from every reviewer's tools, so the
-      # coverage shots are also printed to the log between markers.
-      - name: Print coverage shots
+      # light shots are also printed to the log between markers (the log has a
+      # size limit, so not the dark ones).
+      - name: Print shots
         run: |
-          for f in screens/08b-tools-coverage-*.png screens/08c-tools-coverage-settings-*.png; do
+          for f in screens/*-light.png; do
             echo "BEGIN-PNG $(basename "$f")"
             base64 -w 0 "$f"; echo
             echo "END-PNG"

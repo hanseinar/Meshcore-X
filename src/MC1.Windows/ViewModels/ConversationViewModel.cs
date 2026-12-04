@@ -77,6 +77,9 @@ public sealed partial class ConversationViewModel : ViewModelBase
     [ObservableProperty] private bool _isPinned;
     /// <summary>Marked unread while on screen: it stays unread until the chat is opened again.</summary>
     [ObservableProperty] private bool _isMarkedUnread;
+    /// <summary>A channel hidden from the chat list (no message since it was hidden).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanHideFromList))] private bool _isHiddenFromList;
+    public bool CanHideFromList => IsChannel && !IsHiddenFromList;
 
     public bool IsDirect => Kind == ConversationKind.Direct;
     public bool IsChannel => Kind == ConversationKind.Channel;
@@ -203,6 +206,12 @@ public sealed partial class ConversationViewModel : ViewModelBase
                 {
                     if (!_active) return;
                     IsPinned = Core.Messages.IsPinned(Key);
+                    // A message may have brought a hidden channel back to the list.
+                    if (Kind == ConversationKind.Channel && Core.RadioId is { } rid && Core.Db.GetChannel(rid, Channel!.Idx) is { } fresh)
+                    {
+                        Channel = fresh;
+                        IsHiddenFromList = ChannelVisibility.IsHidden(fresh.HiddenAt, fresh.LastMessageAt);
+                    }
                     if (!_unreadHeld && Core.Messages.UnreadCount(Key) > 0) _reload.Trigger();
                 });
                 break;
@@ -263,6 +272,7 @@ public sealed partial class ConversationViewModel : ViewModelBase
             ConversationKind.Channel => Channel!.IsPinned,
             _ => Room!.IsPinned,
         };
+        IsHiddenFromList = Kind == ConversationKind.Channel && ChannelVisibility.IsHidden(Channel!.HiddenAt, Channel.LastMessageAt);
         UpdateCounter();
     }
 
@@ -572,6 +582,19 @@ public sealed partial class ConversationViewModel : ViewModelBase
         var pinned = Core.Messages.IsPinned(Key);
         await Guard(() => { Core.Messages.SetPinned(Key, !pinned); return Task.CompletedTask; });
         IsPinned = Core.Messages.IsPinned(Key);
+    }
+
+    [RelayCommand]
+    private async Task HideFromList()
+    {
+        if (Channel is not { } ch) return;
+        await Guard(() => { ChannelListVisibility.Hide(_main, ch); return Task.CompletedTask; });
+    }
+
+    [RelayCommand]
+    private void ShowInList()
+    {
+        if (Channel is { } ch) Core.Channels.ShowInList(ch);
     }
 
     /// <summary>"Mark as unread" from the chat's menu: it stays unread (and counts in the totals) until opened again.</summary>

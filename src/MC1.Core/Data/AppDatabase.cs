@@ -397,7 +397,8 @@ public sealed partial class AppDatabase
                 NotificationLevel=CASE WHEN Secret IS excluded.Secret THEN NotificationLevel ELSE excluded.NotificationLevel END,
                 FloodScope=CASE WHEN Secret IS excluded.Secret THEN FloodScope ELSE excluded.FloodScope END,
                 DraftText=CASE WHEN Secret IS excluded.Secret THEN DraftText ELSE excluded.DraftText END,
-                IsPinned=CASE WHEN Secret IS excluded.Secret THEN IsPinned ELSE excluded.IsPinned END
+                IsPinned=CASE WHEN Secret IS excluded.Secret THEN IsPinned ELSE excluded.IsPinned END,
+                HiddenAt=CASE WHEN Secret IS excluded.Secret THEN HiddenAt ELSE 0 END
             """, r);
     }
 

@@ -58,6 +58,19 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto" Margin="16,0,10,4" IsVisible="{Binding HasHiddenRow}">
+          <PathIcon Classes="small" Data="{StaticResource Icon.EyeOff}" Foreground="{DynamicResource App.TextSecondary}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding HiddenSummary}" Classes="secondary" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+          <Button Grid.Column="2" Name="ToggleHiddenButton" Command="{Binding ToggleShowHiddenCommand}" Padding="10,3" Margin="4,0,0,0">
+            <Panel>
+              <TextBlock Text="{l:T 'Show'}" IsVisible="{Binding !ShowHidden}" />
+              <TextBlock Text="{l:T 'Hide'}" IsVisible="{Binding ShowHidden}" />
+            </Panel>
+          </Button>
+          <Button Grid.Column="3" Classes="icon" Name="ShowAllHiddenButton" ToolTip.Tip="{l:T 'Show all hidden channels in the list again'}" Command="{Binding ShowAllHiddenCommand}" Margin="2,0,0,0">
+            <PathIcon Data="{StaticResource Icon.Eye}" />
+          </Button>
+        </Grid>
         <Grid>
           <ListBox x:Name="ConversationList" Classes="plain chatlist" ItemsSource="{Binding ListRows}" SelectedItem="{Binding Selected}">
             <ListBox.Styles>
@@ -94,6 +107,13 @@
                       <MenuItem Header="{l:T 'Unpin'}" Command="{Binding $parent[UserControl].((vm:ChatsViewModel)DataContext).TogglePinCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsPinned}">
                         <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.Pin}" /></MenuItem.Icon>
                       </MenuItem>
+                      <MenuItem Header="{l:T 'Hide from chat list'}" Command="{Binding $parent[UserControl].((vm:ChatsViewModel)DataContext).HideFromListCommand}" CommandParameter="{Binding}" IsVisible="{Binding CanHideFromList}"
+                                ToolTip.Tip="{l:T 'Stays active and notifies. Shows again when a message arrives.'}">
+                        <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.EyeOff}" /></MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{l:T 'Show in chat list'}" Command="{Binding $parent[UserControl].((vm:ChatsViewModel)DataContext).ShowInListCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsHiddenFromList}">
+                        <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.Eye}" /></MenuItem.Icon>
+                      </MenuItem>
                       <MenuItem Header="{l:T 'Background &amp; colours…'}" Command="{Binding $parent[UserControl].((vm:ChatsViewModel)DataContext).CustomizeAppearanceCommand}" CommandParameter="{Binding}">
                         <MenuItem.Icon><PathIcon Classes="small" Data="{StaticResource Icon.PaletteOutline}" /></MenuItem.Icon>
                       </MenuItem>
@@ -104,9 +124,13 @@
                       </MenuItem>
                     </ContextMenu>
                   </Grid.ContextMenu>
-                  <ctl:Avatar Size="40" Emoji="{Binding Emoji}" IconKey="{Binding AvatarIcon}" Text="{Binding AvatarText}" Color="{Binding AvatarColor}" />
-                  <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center" Spacing="1">
+                  <ctl:Avatar Size="40" Emoji="{Binding Emoji}" IconKey="{Binding AvatarIcon}" Text="{Binding AvatarText}" Color="{Binding AvatarColor}"
+                              Opacity="{Binding IsHiddenFromList, Converter={x:Static conv:HiddenOpacityConverter.Instance}}" />
+                  <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center" Spacing="1"
+                              Opacity="{Binding IsHiddenFromList, Converter={x:Static conv:HiddenOpacityConverter.Instance}}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
+                      <PathIcon Classes="tiny" Data="{StaticResource Icon.EyeOff}" Foreground="{DynamicResource App.TextTertiary}" IsVisible="{Binding IsHiddenFromList}"
+                                ToolTip.Tip="{l:T 'Hidden from chat list'}" />
                       <TextBlock Text="{Binding Title}" Classes="chattitle" TextTrimming="CharacterEllipsis" MaxWidth="190" Classes.unread="{Binding HasUnreadActive}" />
                       <PathIcon Classes="tiny" Data="{StaticResource Icon.BellOffOutline}" Foreground="{DynamicResource App.TextTertiary}" IsVisible="{Binding IsMuted}" />
                     </StackPanel>

@@ -11,7 +11,7 @@ public sealed record ReactionAdmission(string MessageId, string? Summary, bool I
 public sealed partial class AppDatabase
 {
     /// <summary>The newest schema this build knows (PRAGMA user_version).</summary>
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     /// <summary>Reactions counted in a message's summary (the most recent ones), like the iPhone app.</summary>
     public const int ReactionSummaryRowLimit = 100;
@@ -57,6 +57,11 @@ public sealed partial class AppDatabase
                 CREATE UNIQUE INDEX IF NOT EXISTS IX_RecentlyBlocked_Dedup ON RecentlyBlocked(RadioId, ConversationKey, DedupKey);
                 """, transaction: tx);
         });
+        if (version < 4) Step(c, 4, tx =>
+        {
+            // Channels hidden from the chat list on this PC: when (ms), 0 when not hidden.
+            EnsureColumn(c, tx, "Channels", "HiddenAt", "INTEGER DEFAULT 0");
+        });
     }
 
     private static void Step(SqliteConnection c, int toVersion, Action<SqliteTransaction> apply)
@@ -92,6 +97,22 @@ public sealed partial class AppDatabase
     {
         using var c = Open();
         return c.Execute("UPDATE RemoteSessions SET IsPinned=@pinned WHERE Id=@sessionId", new { sessionId, pinned }) > 0;
+    }
+
+    // MARK: Channels hidden from the chat list (this PC only)
+
+    /// <summary>Hides the channel from the chat list from <paramref name="atMs"/>; 0 shows it again.</summary>
+    public bool SetChannelHiddenAt(string radioId, int idx, long atMs)
+    {
+        using var c = Open();
+        return c.Execute("UPDATE Channels SET HiddenAt=@atMs WHERE RadioId=@radioId AND Idx=@idx", new { radioId, idx, atMs }) > 0;
+    }
+
+    /// <summary>Shows every hidden channel of the radio again. Returns how many were hidden.</summary>
+    public int ClearChannelsHidden(string radioId)
+    {
+        using var c = Open();
+        return c.Execute("UPDATE Channels SET HiddenAt=0 WHERE RadioId=@radioId AND HiddenAt<>0", new { radioId });
     }
 
     // MARK: Marked unread (the chat shows as unread until it is opened)
