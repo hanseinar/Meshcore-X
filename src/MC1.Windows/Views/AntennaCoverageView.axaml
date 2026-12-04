@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:MC1.Windows.Localization"
+             xmlns:vm="using:MC1.Windows.ViewModels"
+             xmlns:ctl="using:MC1.Windows.Controls"
+             xmlns:svc="using:MC1.Windows.Services"
+             xmlns:conv="using:MC1.Windows.Converters"
+             x:Class="MC1.Windows.Views.AntennaCoverageView"
+             x:DataType="vm:AntennaCoverageViewModel">
+  <Grid ColumnDefinitions="*,390">
+    <!-- Map with the coverage layers -->
+    <Panel>
+      <ctl:MapControl x:Name="Map"
+                      CenterLatitude="{Binding CenterLatitude}" CenterLongitude="{Binding CenterLongitude}" Zoom="{Binding Zoom}"
+                      LayerId="{Binding LayerId}" Markers="{Binding Markers}" Overlays="{Binding Overlays}"
+                      SelectedMarker="{Binding SelectedMarker}" ShowLabels="True" Metric="{Binding Metric}" />
+      <Border Classes="card" Padding="10" Margin="14" HorizontalAlignment="Left" VerticalAlignment="Top" BoxShadow="0 4 14 0 #22000000" Width="230">
+        <ComboBox ItemsSource="{Binding MapLayers}" SelectedValue="{Binding LayerId}" SelectedValueBinding="{Binding Id, DataType=svc:MapLayerInfo}" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="{l:T 'Map type'}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="svc:MapLayerInfo">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Classes="small" Data="{StaticResource Icon.LayersOutline}" />
+                <TextBlock Text="{Binding Name}" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Border>
+    </Panel>
+
+    <!-- Layers -->
+    <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource App.Border}">
+      <ScrollViewer>
+        <StackPanel Margin="18,16" Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="pagetitle" Text="{l:T 'Antenna Coverage'}" />
+            <Button Grid.Column="1" Classes="icon" ToolTip.Tip="{l:T 'Remove all layers'}" Command="{Binding RemoveAllCommand}" IsVisible="{Binding HasLayers}">
+              <PathIcon Classes="small" Data="{StaticResource Icon.DeleteOutline}" />
+            </Button>
+          </Grid>
+          <TextBlock Classes="hint" TextWrapping="Wrap"
+                     Text="{l:T 'Shows where an antenna has line of sight over the terrain. Layers overlap, so you can see where links between sites are possible. Right-click the map, click a node, or pick one below to add a site.'}" />
+          <ComboBox ItemsSource="{Binding Places}" SelectedItem="{Binding PickPlace}" PlaceholderText="{l:T 'Add a site at a node…'}" HorizontalAlignment="Stretch" />
+
+          <TextBlock Classes="secondary" Text="{l:T 'No antenna sites yet'}" IsVisible="{Binding !HasLayers}" Margin="0,8,0,0" />
+
+          <ItemsControl ItemsSource="{Binding Layers}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CoverageLayerItem">
+                <Border Classes="group" Padding="12,10">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                      <Ellipse Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,8,0"
+                               Fill="{Binding ColorHex, Converter={x:Static conv:HexBrushConverter.Instance}}" />
+                      <TextBox Grid.Column="1" Text="{Binding Name}" Watermark="{l:T 'Site name'}" />
+                      <ToggleButton Grid.Column="2" Classes="icon" Margin="6,0,0,0" IsChecked="{Binding Visible}" ToolTip.Tip="{l:T 'Show or hide the layer'}">
+                        <Panel>
+                          <PathIcon Classes="small" Data="{StaticResource Icon.Eye}" IsVisible="{Binding Visible}" />
+                          <PathIcon Classes="small" Data="{StaticResource Icon.EyeOff}" IsVisible="{Binding !Visible}" />
+                        </Panel>
+                      </ToggleButton>
+                      <Button Grid.Column="3" Classes="icon" ToolTip.Tip="{l:T 'Go to site'}"
+                              Command="{Binding $parent[UserControl].((vm:AntennaCoverageViewModel)DataContext).GoToCommand}" CommandParameter="{Binding}">
+                        <PathIcon Classes="small" Data="{StaticResource Icon.CrosshairsGps}" />
+                      </Button>
+                      <Button Grid.Column="4" Classes="icon" ToolTip.Tip="{l:T 'Remove'}"
+                              Command="{Binding $parent[UserControl].((vm:AntennaCoverageViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
+                        <PathIcon Classes="small" Data="{StaticResource Icon.DeleteOutline}" />
+                      </Button>
+                    </Grid>
+                    <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding !HasError}" />
+                    <ProgressBar Value="{Binding Progress}" Maximum="100" IsVisible="{Binding IsBusy}" />
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasError}">
+                      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource App.Danger}" VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Content="{l:T 'Retry'}" Command="{Binding RecalculateCommand}" Margin="8,0,0,0" />
+                    </Grid>
+                    <Expander Header="{l:T 'Layer settings'}" HorizontalAlignment="Stretch">
+                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10">
+                        <TextBlock Text="{l:T 'Radius'}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Radius}"
+                                  ItemsSource="{Binding $parent[UserControl].((vm:AntennaCoverageViewModel)DataContext).RadiusOptions}" />
+                        <TextBlock Grid.Row="1" Text="{l:T 'Antenna height at site (m)'}" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding TransmitterHeight}" Minimum="0" Maximum="120" Increment="1" FormatString="0.#" />
+                        <TextBlock Grid.Row="2" Text="{l:T 'Receiving antenna height (m)'}" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ReceiverHeight}" Minimum="0" Maximum="120" Increment="0.5" FormatString="0.#" />
+                        <TextBlock Grid.Row="3" Text="{l:T 'Colour'}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Color}"
+                                  ItemsSource="{Binding $parent[UserControl].((vm:AntennaCoverageViewModel)DataContext).ColorOptions}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CoverageColorOption">
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse Width="14" Height="14" Fill="{Binding Hex, Converter={x:Static conv:HexBrushConverter.Instance}}" />
+                                <TextBlock Text="{Binding Name}" />
+                              </StackPanel>
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </Grid>
+                    </Expander>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Classes="hint" TextWrapping="Wrap" Margin="0,8,0,0"
+                     Text="{l:T 'Terrain: Mapzen terrain tiles (AWS Open Data), Kartverket 10 m model for Norway. Bare terrain: trees and buildings are not included, and a coloured area does not guarantee a link.'}" />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

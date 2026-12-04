@@ -28,6 +28,16 @@ public sealed class MapMarker
     public object? Tag { get; init; }
 }
 
+/// <summary>A raster drawn over the basemap between its geographic edges (a Web Mercator image, such as a coverage layer).</summary>
+public sealed class MapImageOverlay
+{
+    public required Bitmap Image { get; init; }
+    public required double North { get; init; }
+    public required double West { get; init; }
+    public required double South { get; init; }
+    public required double East { get; init; }
+}
+
 public sealed class MapPolyline
 {
     public required IReadOnlyList<(double Lat, double Lon)> Points { get; init; }
@@ -50,6 +60,8 @@ public sealed class MapControl : Control
         AvaloniaProperty.Register<MapControl, string?>(nameof(LayerId));
     public static readonly StyledProperty<IEnumerable?> MarkersProperty =
         AvaloniaProperty.Register<MapControl, IEnumerable?>(nameof(Markers));
+    public static readonly StyledProperty<IEnumerable?> OverlaysProperty =
+        AvaloniaProperty.Register<MapControl, IEnumerable?>(nameof(Overlays));
     public static readonly StyledProperty<IEnumerable?> LinesProperty =
         AvaloniaProperty.Register<MapControl, IEnumerable?>(nameof(Lines));
     public static readonly StyledProperty<MapMarker?> SelectedMarkerProperty =
@@ -77,6 +89,8 @@ public sealed class MapControl : Control
     public string? LayerId { get => GetValue(LayerIdProperty); set => SetValue(LayerIdProperty, value); }
     public IEnumerable? Markers { get => GetValue(MarkersProperty); set => SetValue(MarkersProperty, value); }
     public IEnumerable? Lines { get => GetValue(LinesProperty); set => SetValue(LinesProperty, value); }
+    /// <summary><see cref="MapImageOverlay"/> items drawn over the basemap, below lines and markers.</summary>
+    public IEnumerable? Overlays { get => GetValue(OverlaysProperty); set => SetValue(OverlaysProperty, value); }
     public MapMarker? SelectedMarker { get => GetValue(SelectedMarkerProperty); set => SetValue(SelectedMarkerProperty, value); }
     public bool IsInteractive { get => GetValue(IsInteractiveProperty); set => SetValue(IsInteractiveProperty, value); }
     public bool ShowLabels { get => GetValue(ShowLabelsProperty); set => SetValue(ShowLabelsProperty, value); }
@@ -98,12 +112,12 @@ public sealed class MapControl : Control
     private Point? _dragStart;
     private (double X, double Y) _dragCenterPx;
     private bool _dragged;
-    private INotifyCollectionChanged? _markersIncc, _linesIncc;
+    private INotifyCollectionChanged? _markersIncc, _linesIncc, _overlaysIncc;
 
     static MapControl()
     {
         AffectsRender<MapControl>(CenterLatitudeProperty, CenterLongitudeProperty, ZoomProperty, LayerIdProperty, SelectedMarkerProperty, ShowLabelsProperty, MarkersProperty, LinesProperty,
-            ShowSelectionProperty, SelectionInsetProperty, HighlightAreaProperty);
+            OverlaysProperty, ShowSelectionProperty, SelectionInsetProperty, HighlightAreaProperty);
         ClipToBoundsProperty.OverrideDefaultValue<MapControl>(true);
         FocusableProperty.OverrideDefaultValue<MapControl>(true);
     }
@@ -130,6 +144,7 @@ public sealed class MapControl : Control
         base.OnPropertyChanged(change);
         if (change.Property == MarkersProperty) Rewire(ref _markersIncc, change.NewValue);
         else if (change.Property == LinesProperty) Rewire(ref _linesIncc, change.NewValue);
+        else if (change.Property == OverlaysProperty) Rewire(ref _overlaysIncc, change.NewValue);
     }
 
     private void Rewire(ref INotifyCollectionChanged? field, object? value)
@@ -263,11 +278,29 @@ public sealed class MapControl : Control
             }
         }
 
+        DrawImageOverlays(ctx);
         DrawLines(ctx);
         DrawHighlightArea(ctx);
         DrawMarkers(ctx, dark);
         if (ShowSelection) DrawSelection(ctx, w, h);
         if (ShowAttribution) DrawOverlayText(ctx, layer, w, h, dark);
+    }
+
+    private void DrawImageOverlays(DrawingContext ctx)
+    {
+        if (Overlays is null) return;
+        using (ctx.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
+        {
+            foreach (var obj in Overlays)
+            {
+                if (obj is not MapImageOverlay o) continue;
+                var tl = ToScreen(o.North, o.West);
+                var br = ToScreen(o.South, o.East);
+                var dest = new Rect(tl, br);
+                if (dest.Right < 0 || dest.Bottom < 0 || dest.Left > Bounds.Width || dest.Top > Bounds.Height) continue;
+                ctx.DrawImage(o.Image, new Rect(0, 0, o.Image.Size.Width, o.Image.Size.Height), dest);
+            }
+        }
     }
 
     private void DrawLines(DrawingContext ctx)

@@ -14,6 +14,7 @@ public sealed partial class ToolsViewModel : ViewModelBase
         _main = main;
         TracePath = new TracePathViewModel(main);
         LineOfSight = new LineOfSightViewModel(main);
+        Coverage = new AntennaCoverageViewModel(main);
         RxLog = new RxLogViewModel(main);
         Noise = new NoiseFloorViewModel(main);
         Discovery = new NodeDiscoveryViewModel(main);
@@ -22,6 +23,7 @@ public sealed partial class ToolsViewModel : ViewModelBase
         [
             new("trace", L.T("Trace Path"), L.T("Measure SNR hop by hop through repeaters"), "Icon.TransitConnectionVariant", true),
             new("los", L.T("Line of Sight"), L.T("Terrain profile, Fresnel zone and path loss"), "Icon.Terrain", false),
+            new("coverage", L.T("Antenna Coverage"), L.T("Line-of-sight layers for several sites, to plan repeater links"), "Icon.RadioTower", false),
             new("rxlog", L.T("RX Log"), L.T("Every packet your radio hears, decoded"), "Icon.FormatListBulleted", true),
             new("noise", L.T("Noise Floor"), L.T("Live noise floor, RSSI and SNR"), "Icon.Waveform", true),
             new("discover", L.T("Node Discovery"), L.T("Find repeaters and rooms in direct range"), "Icon.Radar", true),
@@ -34,6 +36,7 @@ public sealed partial class ToolsViewModel : ViewModelBase
     public IReadOnlyList<ToolItem> Items { get; }
     public TracePathViewModel TracePath { get; }
     public LineOfSightViewModel LineOfSight { get; }
+    public AntennaCoverageViewModel Coverage { get; }
     public RxLogViewModel RxLog { get; }
     public NoiseFloorViewModel Noise { get; }
     public NodeDiscoveryViewModel Discovery { get; }
@@ -48,6 +51,7 @@ public sealed partial class ToolsViewModel : ViewModelBase
         {
             "trace" => TracePath,
             "los" => LineOfSight,
+            "coverage" => Coverage,
             "rxlog" => RxLog,
             "noise" => Noise,
             "discover" => Discovery,
