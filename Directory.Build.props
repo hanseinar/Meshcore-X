@@ -10,4 +10,8 @@
     <Authors>MeshCore contributors</Authors>
     <Product>MeshCore for Windows</Product>
   </PropertyGroup>
+  <!-- HES fork test builds: separate name, data folder and single-instance lock (see AppIdentity). -->
+  <PropertyGroup Condition="'$(HesVariant)' == 'true'">
+    <DefineConstants>$(DefineConstants);HES_VARIANT</DefineConstants>
+  </PropertyGroup>
 </Project>

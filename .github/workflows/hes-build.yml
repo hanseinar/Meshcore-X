@@ -48,16 +48,27 @@ jobs:
         with:
           global-json-file: global.json
 
+      # HesVariant=true is read by Directory.Build.props: own name, data
+      # folder (%APPDATA%\MeshCore-X-HES) and single-instance lock.
       - name: Publish x64
         shell: pwsh
+        env:
+          HesVariant: "true"
         run: ./publish.ps1 -Runtimes win-x64
+
+      - name: Check the HES identity is compiled in
+        shell: pwsh
+        run: |
+          $text = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes("dist\MeshCore-x64.exe"))
+          if (-not $text.Contains("MeshCore-X-HES")) { throw "HES identity missing from the build" }
+          Write-Host "HES identity found"
 
       - name: Package
         shell: pwsh
         run: |
           $dir = "MeshCore-X-HES-x64"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Copy-Item dist\MeshCore-x64.exe "$dir\MeshCore.exe"
+          Copy-Item dist\MeshCore-x64.exe "$dir\MeshCore-X-HES.exe"
           Copy-Item LICENSE, THIRD-PARTY-NOTICES.md $dir
           if (Test-Path licenses) { Copy-Item licenses $dir -Recurse }
           Compress-Archive -Path "$dir\*" -DestinationPath "$dir.zip" -Force
@@ -73,4 +84,4 @@ jobs:
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "MeshCore-X HES, build ${{ github.run_number }}" \
-            --notes "Test build from branch hes, commit ${GITHUB_SHA::7}. Windows x64, not code-signed."
+            --notes "Test build from branch hes, commit ${GITHUB_SHA::7}. Windows x64, not code-signed. Keeps its data in %APPDATA%\\MeshCore-X-HES and runs next to the regular MeshCore-X."

@@ -302,7 +302,7 @@ public sealed class SecretStore
 /// <summary>Standard per-user folders.</summary>
 public static class AppPaths
 {
-    public static string Root { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MeshCore");
+    public static string Root { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppIdentity.FolderName);
 
     /// <summary>Folder used before the app was renamed from "MeshCore One" to "MeshCore".</summary>
     public static string LegacyRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MeshCoreOne");
@@ -313,6 +313,7 @@ public static class AppPaths
     /// </summary>
     public static void MigrateLegacyFolder()
     {
+        if (AppIdentity.IsVariant) return; // a test build never takes over the regular app's data
         try
         {
             var legacy = LegacyRoot;
