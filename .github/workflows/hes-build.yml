@@ -58,6 +58,16 @@ jobs:
           name: screens
           path: screens/*.png
 
+      # The artifact store is not reachable from every reviewer's tools, so the
+      # coverage shots are also printed to the log between markers.
+      - name: Print coverage shots
+        run: |
+          for f in screens/08b-tools-coverage-*.png; do
+            echo "BEGIN-PNG $(basename "$f")"
+            base64 -w 0 "$f"; echo
+            echo "END-PNG"
+          done
+
   windows:
     runs-on: windows-latest
     permissions:
