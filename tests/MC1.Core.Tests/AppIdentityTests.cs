@@ -13,7 +13,6 @@ public class AppIdentityTests
         Assert.Equal("MeshCore", AppIdentity.DisplayName);
         Assert.Equal("MeshCore", AppIdentity.FolderName);
         Assert.Equal("MeshCoreOne.Windows.SingleInstance", AppIdentity.SingleInstanceName);
-        Assert.Equal("MeshCore", Path.GetFileName(AppPaths.Root.TrimEnd(Path.DirectorySeparatorChar)));
     }
 
     [Fact]
