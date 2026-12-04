@@ -1,0 +1,76 @@
+# Fork-only build for hanseinar/Meshcore-X (branch "hes").
+# Runs the test projects on Linux and publishes the Windows x64 program as
+# the "hes-latest" pre-release.
+
+name: HES fork build
+
+on:
+  push:
+    branches:
+      - hes
+  workflow_dispatch:
+
+concurrency:
+  group: hes-build
+  cancel-in-progress: true
+
+env:
+  HES_RELEASE_TAG: hes-latest
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Protocol tests
+        if: always()
+        run: dotnet test tests/MeshCore.Tests -c Release
+
+      - name: App core tests
+        if: always()
+        run: dotnet test tests/MC1.Core.Tests -c Release
+
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish x64
+        shell: pwsh
+        run: ./publish.ps1 -Runtimes win-x64
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $dir = "MeshCore-X-HES-x64"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item dist\MeshCore-x64.exe "$dir\MeshCore.exe"
+          Copy-Item LICENSE, THIRD-PARTY-NOTICES.md $dir
+          if (Test-Path licenses) { Copy-Item licenses $dir -Recurse }
+          Compress-Archive -Path "$dir\*" -DestinationPath "$dir.zip" -Force
+          Get-FileHash "$dir.zip" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $dir.zip" } | Set-Content SHA256SUMS.txt
+
+      - name: Publish pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "$HES_RELEASE_TAG" --yes --cleanup-tag || true
+          gh release create "$HES_RELEASE_TAG" MeshCore-X-HES-x64.zip SHA256SUMS.txt \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "MeshCore-X HES, build ${{ github.run_number }}" \
+            --notes "Test build from branch hes, commit ${GITHUB_SHA::7}. Windows x64, not code-signed."
