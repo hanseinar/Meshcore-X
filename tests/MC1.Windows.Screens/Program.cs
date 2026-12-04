@@ -551,7 +551,7 @@ foreach (var r in core.Contacts.GetAll().Where(c => c.ContactType == MeshCore.Co
 vm.Tools.TracePath.RunCommand.Execute(null);
 Pump(3000);
 Shot("07-tools-trace");
-vm.Tools.Selected = vm.Tools.Items[1];
+vm.Tools.Selected = vm.Tools.Items.First(t => t.Id == "los");
 Pump(200);
 var los = vm.Tools.LineOfSight;
 los.PickB = los.Places.LastOrDefault();
@@ -564,16 +564,51 @@ for (var i = 0; i <= 80; i++)
 }
 los.ApplyProfile(samples);
 Shot("08-tools-los");
-vm.Tools.Selected = vm.Tools.Items[2];
+if (only is null || only.Contains("08b-tools-coverage"))
+{
+    // Synthetic terrain in the tile cache (a hill east of a valley) and two saved sites, drawn offline.
+    var a = (Lat: 59.0, Lon: 6.0);
+    var b = (Lat: 59.02, Lon: 6.06);
+    var window = MC1.Core.Coverage.TileWindow.Around(a.Lat, a.Lon, 5000);
+    foreach (var tile in window.Tiles)
+    {
+        var px = new byte[256 * 256 * 3];
+        for (var y = 0; y < 256; y++)
+            for (var x = 0; x < 256; x++)
+            {
+                var lat = MC1.Core.Coverage.TerrainTiles.PixelYToLat(tile.Y * 256 + y, tile.Z);
+                var lon = MC1.Core.Coverage.TerrainTiles.PixelXToLon(tile.X * 256 + x, tile.Z);
+                var dHill = Math.Sqrt(Math.Pow((lat - b.Lat) * 111000, 2) + Math.Pow((lon - b.Lon) * 57000, 2));
+                var ridge = Math.Abs((lon - 5.98) * 57000) < 300 && lat > 58.985 ? 250 : 0;
+                var h = (int)(40 + 400 * Math.Exp(-Math.Pow(dHill / 1200, 2)) + ridge);
+                var v = h + 32768;
+                px[(y * 256 + x) * 3] = (byte)(v >> 8);
+                px[(y * 256 + x) * 3 + 1] = (byte)(v & 0xFF);
+            }
+        var path = Path.Combine(root, "terrain", $"{tile.Z}", $"{tile.X}", $"{tile.Y}.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, ScreensPng.Rgb(256, 256, px));
+    }
+    new MC1.Core.Coverage.CoverageLayerStore().Save(
+    [
+        new MC1.Core.Coverage.CoverageLayer { Name = "Valley site", Latitude = a.Lat, Longitude = a.Lon, RadiusMeters = 5000, Color = MC1.Core.Coverage.CoverageLayer.Palette[0] },
+        new MC1.Core.Coverage.CoverageLayer { Name = "Hilltop repeater", Latitude = b.Lat, Longitude = b.Lon, RadiusMeters = 5000, Color = MC1.Core.Coverage.CoverageLayer.Palette[1] },
+    ]);
+    vm.Tools.Selected = vm.Tools.Items.First(t => t.Id == "coverage");
+    Pump(6000);
+    foreach (var item in vm.Tools.Coverage.Layers) Console.WriteLine($"coverage {item.Name}: busy={item.IsBusy} error={item.HasError} status={item.Status}");
+    Shot("08b-tools-coverage");
+}
+vm.Tools.Selected = vm.Tools.Items.First(t => t.Id == "rxlog");
 Shot("09-tools-rxlog");
-vm.Tools.Selected = vm.Tools.Items[3];
+vm.Tools.Selected = vm.Tools.Items.First(t => t.Id == "noise");
 vm.Tools.Noise.ToggleCommand.Execute(null);
 Pump(4000);
 Shot("10-tools-noise");
 vm.Tools.Noise.ToggleCommand.Execute(null);
-vm.Tools.Selected = vm.Tools.Items[4];
+vm.Tools.Selected = vm.Tools.Items.First(t => t.Id == "discover");
 Shot("11-tools-discovery");
-vm.Tools.Selected = vm.Tools.Items[5];
+vm.Tools.Selected = vm.Tools.Items.First(t => t.Id == "cli");
 vm.Tools.Cli.Input = "help";
 vm.Tools.Cli.SubmitCommand.Execute(null);
 Pump(500);
@@ -914,4 +949,37 @@ sealed class PreviewWidget : ILockScreenWidget
     public string Description => "Shows new messages and the radio's battery on the lock screen and in Widgets (Win+W).";
     public Task<string> InstallAsync(IProgress<string>? progress = null) => Task.FromResult("Widget installed.");
     public Task<string> RemoveAsync() => Task.FromResult("Widget removed.");
+}
+
+
+/// <summary>Writes an 8-bit RGB PNG (no filtering) for the synthetic terrain tiles.</summary>
+static class ScreensPng
+{
+    public static byte[] Rgb(int width, int height, byte[] rgb)
+    {
+        var raw = new byte[height * (width * 3 + 1)];
+        for (var y = 0; y < height; y++) Buffer.BlockCopy(rgb, y * width * 3, raw, y * (width * 3 + 1) + 1, width * 3);
+        using var z = new MemoryStream();
+        using (var zs = new System.IO.Compression.ZLibStream(z, System.IO.Compression.CompressionLevel.Fastest, true)) zs.Write(raw);
+        using var png = new MemoryStream();
+        png.Write([137, 80, 78, 71, 13, 10, 26, 10]);
+        void Chunk(string type, byte[] data)
+        {
+            var len = new byte[4];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(len, (uint)data.Length);
+            png.Write(len);
+            png.Write(System.Text.Encoding.ASCII.GetBytes(type));
+            png.Write(data);
+            png.Write(new byte[4]);
+        }
+        var ihdr = new byte[13];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(ihdr, (uint)width);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(ihdr.AsSpan(4), (uint)height);
+        ihdr[8] = 8;
+        ihdr[9] = 2;
+        Chunk("IHDR", ihdr);
+        Chunk("IDAT", z.ToArray());
+        Chunk("IEND", []);
+        return png.ToArray();
+    }
 }
