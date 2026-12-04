@@ -1,0 +1,13 @@
+name: probe coverage
+on:
+  push:
+    branches: [probe-coverage]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet run -c Release --project probe
