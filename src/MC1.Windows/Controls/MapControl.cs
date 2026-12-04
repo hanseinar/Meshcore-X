@@ -289,7 +289,7 @@ public sealed class MapControl : Control
     private void DrawImageOverlays(DrawingContext ctx)
     {
         if (Overlays is null) return;
-        using (ctx.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.None }))
+        using (ctx.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
         {
             foreach (var obj in Overlays)
             {

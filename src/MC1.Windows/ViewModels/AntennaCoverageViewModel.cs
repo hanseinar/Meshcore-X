@@ -327,7 +327,9 @@ public sealed partial class CoverageLayerItem : ObservableObject
         {
             var raster = await _owner.Service.CalculateAsync(layer.ToRequest(), progress, cts.Token);
             if (cts.IsCancellationRequested || layer.NeedsRecalculation(Layer)) return;
-            Overlay = AntennaCoverageViewModel.ToOverlay(raster);
+            var smooth = await Task.Run(() => CoverageSmoothing.Smooth(raster), cts.Token);
+            if (cts.IsCancellationRequested || layer.NeedsRecalculation(Layer)) return;
+            Overlay = AntennaCoverageViewModel.ToOverlay(smooth);
             Status = L.F("{0}% in line of sight · ground {1} m", (raster.VisibleFraction * 100).ToString("0", CultureInfo.CurrentCulture), raster.SiteElevationMeters.ToString("0", CultureInfo.CurrentCulture));
             IsBusy = false;
             _owner.RefreshOverlays();
