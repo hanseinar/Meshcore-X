@@ -80,16 +80,16 @@
                       <Button Grid.Column="1" Content="{l:T 'Retry'}" Command="{Binding RecalculateCommand}" Margin="8,0,0,0" />
                     </Grid>
                     <Expander Header="{l:T 'Layer settings'}" HorizontalAlignment="Stretch">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10">
-                        <TextBlock Text="{l:T 'Radius'}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Radius}"
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="{l:T 'Radius'}" />
+                        <ComboBox HorizontalAlignment="Stretch" SelectedItem="{Binding Radius}"
                                   ItemsSource="{Binding $parent[UserControl].((vm:AntennaCoverageViewModel)DataContext).RadiusOptions}" />
-                        <TextBlock Grid.Row="1" Text="{l:T 'Antenna height at site (m)'}" VerticalAlignment="Center" />
-                        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding TransmitterHeight}" Minimum="0" Maximum="120" Increment="1" FormatString="0.#" />
-                        <TextBlock Grid.Row="2" Text="{l:T 'Receiving antenna height (m)'}" VerticalAlignment="Center" />
-                        <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ReceiverHeight}" Minimum="0" Maximum="120" Increment="0.5" FormatString="0.#" />
-                        <TextBlock Grid.Row="3" Text="{l:T 'Colour'}" VerticalAlignment="Center" />
-                        <ComboBox Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Color}"
+                        <TextBlock Text="{l:T 'Antenna height at site (m)'}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        <NumericUpDown HorizontalAlignment="Stretch" MinWidth="140" Value="{Binding TransmitterHeight}" Minimum="0" Maximum="120" Increment="1" FormatString="0.#" />
+                        <TextBlock Text="{l:T 'Receiving antenna height (m)'}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        <NumericUpDown HorizontalAlignment="Stretch" MinWidth="140" Value="{Binding ReceiverHeight}" Minimum="0" Maximum="120" Increment="0.5" FormatString="0.#" />
+                        <TextBlock Text="{l:T 'Colour'}" Margin="0,6,0,0" />
+                        <ComboBox HorizontalAlignment="Stretch" SelectedItem="{Binding Color}"
                                   ItemsSource="{Binding $parent[UserControl].((vm:AntennaCoverageViewModel)DataContext).ColorOptions}">
                           <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:CoverageColorOption">
@@ -100,7 +100,7 @@
                             </DataTemplate>
                           </ComboBox.ItemTemplate>
                         </ComboBox>
-                      </Grid>
+                      </StackPanel>
                     </Expander>
                   </StackPanel>
                 </Border>

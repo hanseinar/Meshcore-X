@@ -8,7 +8,7 @@ namespace MC1.Core.Coverage;
 public sealed record CoverageLayer
 {
     /// <summary>Radii offered in the layer settings, in metres.</summary>
-    public static readonly IReadOnlyList<double> RadiusOptions = [5000, 10000, 20000, 40000];
+    public static readonly IReadOnlyList<double> RadiusOptions = [5000, 10000, 20000, 40000, 70000, 100000];
 
     public const double DefaultRadiusMeters = 20000;
     public const double DefaultTransmitterHeightMeters = 10;

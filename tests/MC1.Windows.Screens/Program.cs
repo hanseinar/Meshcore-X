@@ -598,6 +598,10 @@ if (only is null || only.Contains("08b-tools-coverage"))
     Pump(6000);
     foreach (var item in vm.Tools.Coverage.Layers) Console.WriteLine($"coverage {item.Name}: busy={item.IsBusy} error={item.HasError} status={item.Status}");
     Shot("08b-tools-coverage");
+    var firstExpander = win.GetVisualDescendants().OfType<Expander>().FirstOrDefault();
+    if (firstExpander is not null) firstExpander.IsExpanded = true;
+    Pump(500);
+    Shot("08c-tools-coverage-settings");
 }
 vm.Tools.Selected = vm.Tools.Items.First(t => t.Id == "rxlog");
 Shot("09-tools-rxlog");

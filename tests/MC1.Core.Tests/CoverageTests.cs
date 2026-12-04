@@ -91,6 +91,8 @@ public class CoverageTests
     [InlineData(10000, 12)]
     [InlineData(20000, 11)]
     [InlineData(40000, 10)]
+    [InlineData(70000, 9)]
+    [InlineData(100000, 9)]
     public void Window_zoom_follows_the_radius_and_needs_at_most_36_tiles(double radius, int zoom)
     {
         var window = TileWindow.Around(59.2, 6.05, radius);

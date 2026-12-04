@@ -49,7 +49,7 @@ jobs:
       - name: Render tool screenshots
         run: |
           for theme in Light Dark; do
-            dotnet run -c Release --project tests/MC1.Windows.Screens -- "$PWD/screens" "$theme" 08b-tools-coverage,08-tools-los
+            dotnet run -c Release --project tests/MC1.Windows.Screens -- "$PWD/screens" "$theme" 08b-tools-coverage,08c-tools-coverage-settings,08-tools-los
           done
           ls -la screens
 
@@ -62,7 +62,7 @@ jobs:
       # coverage shots are also printed to the log between markers.
       - name: Print coverage shots
         run: |
-          for f in screens/08b-tools-coverage-*.png; do
+          for f in screens/08b-tools-coverage-*.png screens/08c-tools-coverage-settings-*.png; do
             echo "BEGIN-PNG $(basename "$f")"
             base64 -w 0 "$f"; echo
             echo "END-PNG"

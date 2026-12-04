@@ -17,7 +17,8 @@ public static class TerrainTiles
         <= 5000 => 13,
         <= 10000 => 12,
         <= 20000 => 11,
-        _ => 10,
+        <= 40000 => 10,
+        _ => 9,
     };
 
     public static double WorldSize(int zoom) => TileSize * Math.Pow(2, zoom);
