@@ -53,7 +53,8 @@ public class CoverageSmoothingTests
         var s = CoverageSmoothing.Smooth(r, maxSide: 88);
         Assert.Equal(4, s.Width / 22);
         var c = s.Width / 2;
-        Assert.Equal(Pixel, s.Bgra[((c * s.Width) + c) * 4..((c * s.Width) + c) * 4 + 4]);
+        var o = (c * s.Width + c) * 4;
+        Assert.Equal(Pixel, s.Bgra[o..(o + 4)]);
         Assert.Equal(0, AlphaAt(s, 0, 0));
         Assert.Equal(0, AlphaAt(s, s.Width - 1, s.Height - 1));
     }
